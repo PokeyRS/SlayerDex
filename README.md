@@ -33,18 +33,3 @@ differently, and hovering a row breaks the stats out by name.
 Your dex is saved per OSRS account and follows your RuneLite account between clients. Logging into
 a different character gives you a separate, empty dex. Nothing leaves your machine except through
 RuneLite's own config sync.
-
-## Development
-
-`./gradlew run` launches a development client with the plugin loaded.
-
-`./gradlew runGrindSim` runs a standalone simulation that reports how many kills a perfect
-catch actually takes. It is a reference tool for tuning the rates and is not part of the plugin.
-
-## Credits
-
-Icon made by Lorc. Available on https://game-icons.net, licensed under CC BY 3.0.
-
-## License
-
-BSD 2-Clause. See [LICENSE](LICENSE).
