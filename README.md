@@ -33,3 +33,7 @@ differently, and hovering a row breaks the stats out by name.
 Your dex is saved per OSRS account and follows your RuneLite account between clients. Logging into
 a different character gives you a separate, empty dex. Nothing leaves your machine except through
 RuneLite's own config sync.
+
+## Discord
+
+https://discord.gg/zre3CtrhaS
