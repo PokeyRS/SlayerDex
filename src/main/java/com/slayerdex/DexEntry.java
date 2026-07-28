@@ -75,17 +75,18 @@ class DexEntry
     }
 
     String getIvString()
-    {
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < ivs.length; i++)
-        {
-            if (i > 0)
-            {
-                sb.append('/');
-            }
-            sb.append(ivs[i]);
-        }
-        return sb.toString();
+	{
+		String[] labels = {"ATK", "STR", "DEF", "RNG", "MAG", "HP"};
+		StringBuilder sb = new StringBuilder();
+		for (int i = 0; i < ivs.length; i++)
+		{
+			if (i > 0)
+			{
+				sb.append(" | ");
+			}
+			sb.append(ivs[i]).append(' ').append(labels[i]);
+		}
+		return sb.toString();
     }
 
     void recordKill()
