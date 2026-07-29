@@ -74,19 +74,20 @@ class DexEntry
         return totalKills;
     }
 
+    // Compact form for the chat message, which has no width to spare. The side panel
+    // labels each stat itself rather than reading it out of here, so this stays terse.
     String getIvString()
-	{
-		String[] labels = {"ATK", "STR", "DEF", "RNG", "MAG", "HP"};
-		StringBuilder sb = new StringBuilder();
-		for (int i = 0; i < ivs.length; i++)
-		{
-			if (i > 0)
-			{
-				sb.append(" | ");
-			}
-			sb.append(ivs[i]).append(' ').append(labels[i]);
-		}
-		return sb.toString();
+    {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < ivs.length; i++)
+        {
+            if (i > 0)
+            {
+                sb.append('/');
+            }
+            sb.append(ivs[i]);
+        }
+        return sb.toString();
     }
 
     void recordKill()
