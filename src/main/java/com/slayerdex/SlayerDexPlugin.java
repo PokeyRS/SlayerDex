@@ -1,5 +1,6 @@
 package com.slayerdex;
 
+import com.google.inject.Provides;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -20,6 +21,11 @@ import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.HitsplatApplied;
 import net.runelite.api.events.NpcDespawned;
 import net.runelite.client.callback.ClientThread;
+import net.runelite.client.chat.ChatColorType;
+import net.runelite.client.chat.ChatMessageBuilder;
+import net.runelite.client.chat.ChatMessageManager;
+import net.runelite.client.chat.QueuedMessage;
+import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.plugins.Plugin;
@@ -36,12 +42,14 @@ import net.runelite.client.util.ImageUtil;
 )
 public class SlayerDexPlugin extends Plugin
 {
-    private static final String HIGHLIGHT = "<col=ffff00>";
-    private static final String SHINY = "<col=00ffff>";
-    private static final String PERFECT = "<col=ff9040>";
-
     @Inject
     private Client client;
+
+    @Inject
+    private ChatMessageManager chatMessageManager;
+
+    @Inject
+    private SlayerDexConfig config;
 
     @Inject
     private ClientThread clientThread;
@@ -63,6 +71,12 @@ public class SlayerDexPlugin extends Plugin
     private SlayerDexPanel panel;
     private NavigationButton navButton;
     private boolean saving;
+
+    @Provides
+    SlayerDexConfig provideConfig(ConfigManager configManager)
+    {
+        return configManager.getConfig(SlayerDexConfig.class);
+    }
 
     @Override
     protected void startUp()
@@ -257,20 +271,34 @@ public class SlayerDexPlugin extends Plugin
 
         if (result.isFirstCatch())
         {
-            say("Caught a new " + HIGHLIGHT + species + "</col>: " + entry.getIvString()
-                    + " (" + entry.getIvTotal() + "/" + DexEntry.PERFECT_TOTAL + ")");
+            say(prefix()
+                    .append(ChatColorType.NORMAL)
+                    .append("Caught a new ")
+                    .append(config.speciesColor(), species)
+                    .append(ChatColorType.NORMAL)
+                    .append(". " + entry.getIvString() + ". " + totalIvs(entry)));
         }
         else if (result.getImprovedStat() != null)
         {
             Stat stat = result.getImprovedStat();
-            say("Your " + HIGHLIGHT + species + "</col> improved: " + stat.getDisplayName() + " "
-                    + result.getImprovedFrom() + " to " + entry.getIv(stat)
-                    + " (" + entry.getIvTotal() + "/" + DexEntry.PERFECT_TOTAL + ")");
+            int from = result.getImprovedFrom();
+            int to = entry.getIv(stat);
+            say(prefix()
+                    .append(config.speciesColor(), species)
+                    .append(ChatColorType.NORMAL)
+                    .append(" improved! ")
+                    .append(config.improvementColor(),
+                            stat.getDisplayName() + " " + from + " -> " + to + " (+" + (to - from) + ")")
+                    .append(ChatColorType.NORMAL)
+                    .append(". " + totalIvs(entry)));
         }
 
         if (result.isNewShiny())
         {
-            say(SHINY + "Shiny " + species + "!</col> Caught on kill " + entry.getTotalKills() + ".");
+            say(prefix()
+                    .append(config.shinyColor(), "Shiny " + species + "!")
+                    .append(ChatColorType.NORMAL)
+                    .append(" Caught on kill " + entry.getTotalKills() + "."));
         }
 
         if (result.isNewPerfect())
@@ -278,13 +306,30 @@ public class SlayerDexPlugin extends Plugin
             String suffix = entry.isFirstAttemptPerfect()
                     ? " on the first catch. Keep that one."
                     : " after " + entry.getTotalKills() + " kills.";
-            say(PERFECT + "Perfect " + species + "!</col> All 31s" + suffix);
+            say(prefix()
+                    .append(config.perfectColor(), "Perfect " + species + "!")
+                    .append(ChatColorType.NORMAL)
+                    .append(" All 31s" + suffix));
         }
     }
 
-    private void say(String message)
+    private ChatMessageBuilder prefix()
     {
-        client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", "SlayerDex: " + message, null);
+        return new ChatMessageBuilder()
+                .append(config.pluginNameColor(), "SlayerDex: ");
+    }
+
+    private static String totalIvs(DexEntry entry)
+    {
+        return "Total IVs " + entry.getIvTotal() + "/" + DexEntry.PERFECT_TOTAL;
+    }
+
+    private void say(ChatMessageBuilder message)
+    {
+        chatMessageManager.queue(QueuedMessage.builder()
+                .type(ChatMessageType.GAMEMESSAGE)
+                .runeLiteFormattedMessage(message.build())
+                .build());
     }
 
     private void updatePanel()
