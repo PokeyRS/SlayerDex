@@ -11,6 +11,7 @@ import java.util.Collections;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.ImageIcon;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
@@ -20,6 +21,9 @@ import net.runelite.client.ui.PluginPanel;
 
 class SlayerDexPanel extends PluginPanel
 {
+    private static final ImageIcon ICON_IDLE = DexGuide.questionIcon(ColorScheme.LIGHT_GRAY_COLOR);
+    private static final ImageIcon ICON_ACTIVE = DexGuide.questionIcon(Color.WHITE);
+
     private final JPanel header = new JPanel(new BorderLayout());
     private final JPanel content = new JPanel(new BorderLayout());
     private final JLabel summary = new JLabel();
@@ -28,6 +32,10 @@ class SlayerDexPanel extends PluginPanel
     // By name, not by entry: the collection is replaced wholesale on a reload.
     private String selected;
     private Collection<DexEntry> entries = Collections.emptyList();
+
+    // An empty dex explains itself. Once there is something in it the guide steps aside
+    // until asked for.
+    private boolean guidePinned;
 
     SlayerDexPanel()
     {
@@ -107,9 +115,10 @@ class SlayerDexPanel extends PluginPanel
         if (entries.isEmpty())
         {
             summary.setText("Nothing caught yet");
-            JLabel empty = new JLabel("Kill something to start your dex.");
+            JLabel empty = new JLabel("Kill anything to start your dex.");
             empty.setFont(FontManager.getRunescapeSmallFont());
             empty.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+            empty.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
             list.add(empty);
         }
         else
@@ -141,8 +150,45 @@ class SlayerDexPanel extends PluginPanel
             }
         }
 
+        if (entries.isEmpty() || guidePinned)
+        {
+            list.add(Box.createRigidArea(new Dimension(0, 4)));
+            list.add(new DexGuide());
+        }
+
         header.add(summary, BorderLayout.CENTER);
+        header.add(guideToggle(), BorderLayout.EAST);
         content.add(list, BorderLayout.NORTH);
+    }
+
+    private JLabel guideToggle()
+    {
+        JLabel toggle = new JLabel(guidePinned ? ICON_ACTIVE : ICON_IDLE);
+        toggle.setToolTipText("How SlayerDex works");
+        toggle.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        toggle.setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 2));
+        toggle.addMouseListener(new MouseAdapter()
+        {
+            @Override
+            public void mousePressed(MouseEvent e)
+            {
+                guidePinned = !guidePinned;
+                rebuild(entries);
+            }
+
+            @Override
+            public void mouseEntered(MouseEvent e)
+            {
+                toggle.setIcon(ICON_ACTIVE);
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e)
+            {
+                toggle.setIcon(guidePinned ? ICON_ACTIVE : ICON_IDLE);
+            }
+        });
+        return toggle;
     }
 
     private void buildDetail(DexEntry entry)
