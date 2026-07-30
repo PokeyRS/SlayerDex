@@ -37,3 +37,7 @@ RuneLite's own config sync.
 ## Discord
 
 https://discord.gg/zre3CtrhaS
+
+## Credits
+
+Icon made by Lorc. Available on https://game-icons.net, licensed under CC BY 3.0.
