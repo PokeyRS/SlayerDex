@@ -1,8 +1,13 @@
 package com.slayerdex;
 
 import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.Collection;
+import java.util.Collections;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -15,8 +20,14 @@ import net.runelite.client.ui.PluginPanel;
 
 class SlayerDexPanel extends PluginPanel
 {
+    private final JPanel header = new JPanel(new BorderLayout());
+    private final JPanel content = new JPanel(new BorderLayout());
     private final JLabel summary = new JLabel();
     private final JPanel list = new JPanel();
+
+    // By name, not by entry: the collection is replaced wholesale on a reload.
+    private String selected;
+    private Collection<DexEntry> entries = Collections.emptyList();
 
     SlayerDexPanel()
     {
@@ -25,13 +36,17 @@ class SlayerDexPanel extends PluginPanel
 
         summary.setFont(FontManager.getRunescapeSmallFont());
         summary.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-        summary.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
+
+        header.setBackground(getBackground());
+        header.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
+
+        content.setBackground(getBackground());
 
         list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
         list.setBackground(getBackground());
 
-        add(summary, BorderLayout.NORTH);
-        add(list, BorderLayout.CENTER);
+        add(header, BorderLayout.NORTH);
+        add(content, BorderLayout.CENTER);
     }
 
     void update(Collection<DexEntry> entries)
@@ -41,6 +56,52 @@ class SlayerDexPanel extends PluginPanel
 
     private void rebuild(Collection<DexEntry> entries)
     {
+        this.entries = entries;
+
+        header.removeAll();
+        content.removeAll();
+
+        DexEntry open = findSelected();
+        if (open == null)
+        {
+            selected = null;
+            buildList();
+        }
+        else
+        {
+            buildDetail(open);
+        }
+
+        header.revalidate();
+        header.repaint();
+        content.revalidate();
+        content.repaint();
+    }
+
+    private DexEntry findSelected()
+    {
+        if (selected == null)
+        {
+            return null;
+        }
+        for (DexEntry entry : entries)
+        {
+            if (selected.equals(entry.getSpecies()))
+            {
+                return entry;
+            }
+        }
+        return null;
+    }
+
+    private void open(String species)
+    {
+        selected = species;
+        rebuild(entries);
+    }
+
+    private void buildList()
+    {
         list.removeAll();
 
         if (entries.isEmpty())
@@ -48,7 +109,7 @@ class SlayerDexPanel extends PluginPanel
             summary.setText("Nothing caught yet");
             JLabel empty = new JLabel("Kill something to start your dex.");
             empty.setFont(FontManager.getRunescapeSmallFont());
-            empty.setForeground(ColorScheme.MEDIUM_GRAY_COLOR);
+            empty.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
             list.add(empty);
         }
         else
@@ -75,12 +136,56 @@ class SlayerDexPanel extends PluginPanel
                 {
                     list.add(Box.createRigidArea(new Dimension(0, 4)));
                 }
-                list.add(new DexEntryRow(entry));
+                list.add(new DexEntryRow(entry, this::open));
                 first = false;
             }
         }
 
-        list.revalidate();
-        list.repaint();
+        header.add(summary, BorderLayout.CENTER);
+        content.add(list, BorderLayout.NORTH);
+    }
+
+    private void buildDetail(DexEntry entry)
+    {
+        JLabel title = new JLabel(DexPalette.nameWithShiny(entry));
+        title.setFont(FontManager.getRunescapeBoldFont());
+        title.setForeground(DexPalette.nameColor(entry));
+
+        JPanel bar = new JPanel(new BorderLayout(0, 4));
+        bar.setBackground(getBackground());
+        bar.add(backLink(), BorderLayout.NORTH);
+        bar.add(title, BorderLayout.CENTER);
+
+        header.add(bar, BorderLayout.CENTER);
+        content.add(new DexEntryDetail(entry), BorderLayout.NORTH);
+    }
+
+    private JLabel backLink()
+    {
+        JLabel back = new JLabel("< Back");
+        back.setFont(FontManager.getRunescapeSmallFont());
+        back.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+        back.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        back.addMouseListener(new MouseAdapter()
+        {
+            @Override
+            public void mousePressed(MouseEvent e)
+            {
+                open(null);
+            }
+
+            @Override
+            public void mouseEntered(MouseEvent e)
+            {
+                back.setForeground(Color.WHITE);
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e)
+            {
+                back.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+            }
+        });
+        return back;
     }
 }

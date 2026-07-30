@@ -74,8 +74,27 @@ class DexEntry
         return totalKills;
     }
 
-    // Compact form for the chat message, which has no width to spare. The side panel
-    // labels each stat itself rather than reading it out of here, so this stays terse.
+    long getFirstCaught()
+    {
+        return firstCaught;
+    }
+
+    // Null until reached.
+    Integer getShinyKillNumber()
+    {
+        return shinyKillNumber;
+    }
+
+    Integer getKillsToPerfect()
+    {
+        return killsToPerfect;
+    }
+
+    Integer getKillsToPerfectShiny()
+    {
+        return killsToPerfectShiny;
+    }
+
     String getIvString()
     {
         StringBuilder sb = new StringBuilder();

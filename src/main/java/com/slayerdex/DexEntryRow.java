@@ -2,40 +2,45 @@ package com.slayerdex;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.GridLayout;
+import java.awt.Point;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 
 class DexEntryRow extends JPanel
 {
-    private static final Color PERFECT_COLOR = new Color(255, 200, 60);
-    private static final Color SHINY_COLOR = new Color(120, 220, 255);
-
-    // Heat tiers for a single stat, brightest at 31. Every one of these clears 4.5:1
-    // against DARKER_GRAY_COLOR, so a poor stat reads as dim rather than as absent.
-    // MEDIUM_GRAY_COLOR is deliberately not used here, it only manages 1.8:1.
+    // Not MEDIUM_GRAY_COLOR for the dim tier, it only reaches 1.8:1 on this background.
     private static final Color IV_HIGH_COLOR = new Color(120, 200, 120);
     private static final Color IV_POOR_COLOR = new Color(140, 140, 140);
 
-    // Roughly the quarters of MAX_IV, rounded to whole numbers that read well.
     private static final int IV_HIGH_THRESHOLD = 24;
     private static final int IV_MID_THRESHOLD = 16;
     private static final int IV_LOW_THRESHOLD = 8;
 
-    DexEntryRow(DexEntry entry)
+    DexEntryRow(DexEntry entry, Consumer<String> onSelect)
     {
         setLayout(new BorderLayout());
         setBackground(ColorScheme.DARKER_GRAY_COLOR);
         setBorder(BorderFactory.createEmptyBorder(5, 7, 5, 7));
+        setCursor(new Cursor(Cursor.HAND_CURSOR));
 
-        JLabel name = new JLabel(entry.isShiny() ? entry.getSpecies() + " *" : entry.getSpecies());
+        setToolTipText(tooltip(entry));
+
+        JLabel name = new JLabel(DexPalette.nameWithShiny(entry));
         name.setFont(FontManager.getRunescapeBoldFont());
-        name.setForeground(nameColor(entry));
+        name.setForeground(DexPalette.nameColor(entry));
 
         JLabel kills = new JLabel(entry.getTotalKills() + " kills");
         kills.setFont(FontManager.getRunescapeSmallFont());
@@ -47,20 +52,18 @@ class DexEntryRow extends JPanel
         header.add(name, BorderLayout.WEST);
         header.add(kills, BorderLayout.EAST);
 
-        // Three across and two down. As one line the labelled readout measured 234px
-        // inside a 159px column, so Swing ellipsised the tail and magic and hitpoints
-        // were never visible on an entry with two digit values.
-        String tooltip = tooltip(entry);
+        // As one line the labelled readout ran to 234px in a 159px column and Swing
+        // ellipsised magic and hitpoints away entirely.
         JPanel grid = new JPanel(new GridLayout(2, 3, 6, 1));
         grid.setBackground(getBackground());
         for (Stat stat : Stat.values())
         {
-            grid.add(statLabel(stat, entry.getIv(stat), tooltip));
+            grid.add(statLabel(stat, entry.getIv(stat)));
         }
 
         JLabel total = new JLabel(entry.getIvTotal() + "/" + DexEntry.PERFECT_TOTAL);
         total.setFont(FontManager.getRunescapeSmallFont());
-        total.setForeground(entry.isPerfect() ? PERFECT_COLOR : ColorScheme.LIGHT_GRAY_COLOR);
+        total.setForeground(entry.isPerfect() ? DexPalette.PERFECT : ColorScheme.LIGHT_GRAY_COLOR);
         total.setHorizontalAlignment(SwingConstants.RIGHT);
         total.setVerticalAlignment(SwingConstants.BOTTOM);
 
@@ -75,6 +78,47 @@ class DexEntryRow extends JPanel
         body.add(stats, BorderLayout.CENTER);
 
         add(body, BorderLayout.CENTER);
+
+        // On every descendant, not just the row, or the hover dies over the stat labels.
+        // Exit is bounds checked because crossing onto a child also fires one.
+        MouseAdapter hover = new MouseAdapter()
+        {
+            @Override
+            public void mousePressed(MouseEvent e)
+            {
+                onSelect.accept(entry.getSpecies());
+            }
+
+            @Override
+            public void mouseEntered(MouseEvent e)
+            {
+                paintRow(ColorScheme.DARKER_GRAY_HOVER_COLOR);
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e)
+            {
+                Point cursor = SwingUtilities.convertPoint(
+                        (Component) e.getSource(), e.getPoint(), DexEntryRow.this);
+                if (!contains(cursor))
+                {
+                    paintRow(ColorScheme.DARKER_GRAY_COLOR);
+                }
+            }
+        };
+        listenDeep(this, hover);
+    }
+
+    private static void listenDeep(Component component, MouseAdapter listener)
+    {
+        component.addMouseListener(listener);
+        if (component instanceof Container)
+        {
+            for (Component child : ((Container) component).getComponents())
+            {
+                listenDeep(child, listener);
+            }
+        }
     }
 
     @Override
@@ -83,20 +127,37 @@ class DexEntryRow extends JPanel
         return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
     }
 
-    private static JLabel statLabel(Stat stat, int value, String tooltip)
+    private static JLabel statLabel(Stat stat, int value)
     {
         JLabel label = new JLabel(stat.getShortName() + " " + value);
         label.setFont(FontManager.getRunescapeSmallFont());
         label.setForeground(ivColor(value));
-        label.setToolTipText(tooltip);
         return label;
+    }
+
+    private void paintRow(Color color)
+    {
+        setBackground(color);
+        repaintChildren(this, color);
+    }
+
+    private static void repaintChildren(Container parent, Color color)
+    {
+        for (Component child : parent.getComponents())
+        {
+            if (child instanceof JPanel)
+            {
+                child.setBackground(color);
+                repaintChildren((Container) child, color);
+            }
+        }
     }
 
     private static Color ivColor(int value)
     {
         if (value >= DexEntry.MAX_IV)
         {
-            return PERFECT_COLOR;
+            return DexPalette.PERFECT;
         }
         if (value >= IV_HIGH_THRESHOLD)
         {
@@ -111,15 +172,6 @@ class DexEntryRow extends JPanel
             return ColorScheme.LIGHT_GRAY_COLOR;
         }
         return IV_POOR_COLOR;
-    }
-
-    private static Color nameColor(DexEntry entry)
-    {
-        if (entry.isPerfect())
-        {
-            return PERFECT_COLOR;
-        }
-        return entry.isShiny() ? SHINY_COLOR : ColorScheme.TEXT_COLOR;
     }
 
     private static String tooltip(DexEntry entry)

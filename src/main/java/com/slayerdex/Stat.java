@@ -1,21 +1,25 @@
 package com.slayerdex;
 
+import net.runelite.api.Skill;
+
 enum Stat
 {
-    ATTACK("Attack", "ATK"),
-    STRENGTH("Strength", "STR"),
-    DEFENCE("Defence", "DEF"),
-    RANGED("Ranged", "RNG"),
-    MAGIC("Magic", "MAG"),
-    HITPOINTS("Hitpoints", "HP");
+    ATTACK("Attack", "ATK", Skill.ATTACK),
+    STRENGTH("Strength", "STR", Skill.STRENGTH),
+    DEFENCE("Defence", "DEF", Skill.DEFENCE),
+    RANGED("Ranged", "RNG", Skill.RANGED),
+    MAGIC("Magic", "MAG", Skill.MAGIC),
+    HITPOINTS("Hitpoints", "HP", Skill.HITPOINTS);
 
     private final String displayName;
     private final String shortName;
+    private final Skill skill;
 
-    Stat(String displayName, String shortName)
+    Stat(String displayName, String shortName, Skill skill)
     {
         this.displayName = displayName;
         this.shortName = shortName;
+        this.skill = skill;
     }
 
     String getDisplayName()
@@ -26,5 +30,10 @@ enum Stat
     String getShortName()
     {
         return shortName;
+    }
+
+    Skill getSkill()
+    {
+        return skill;
     }
 }
