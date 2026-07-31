@@ -2,6 +2,7 @@ package com.slayerdex;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.event.MouseAdapter;
@@ -12,6 +13,7 @@ import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.ImageIcon;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
@@ -21,8 +23,8 @@ import net.runelite.client.ui.PluginPanel;
 
 class SlayerDexPanel extends PluginPanel
 {
-    private static final ImageIcon ICON_IDLE = DexGuide.questionIcon(ColorScheme.LIGHT_GRAY_COLOR);
-    private static final ImageIcon ICON_ACTIVE = DexGuide.questionIcon(Color.WHITE);
+    private static final ImageIcon ICON_IDLE = DexGuide.questionIcon(false);
+    private static final ImageIcon ICON_ACTIVE = DexGuide.questionIcon(true);
 
     private final JPanel header = new JPanel(new BorderLayout());
     private final JPanel content = new JPanel(new BorderLayout());
@@ -154,6 +156,17 @@ class SlayerDexPanel extends PluginPanel
         {
             list.add(Box.createRigidArea(new Dimension(0, 4)));
             list.add(new DexGuide());
+        }
+
+        // A JLabel aligns left by default and a JPanel centres, and a BoxLayout reconciles
+        // the two by shifting one against the other. Left throughout, so the empty message
+        // starts on the same edge as everything below it.
+        for (Component child : list.getComponents())
+        {
+            if (child instanceof JComponent)
+            {
+                ((JComponent) child).setAlignmentX(Component.LEFT_ALIGNMENT);
+            }
         }
 
         header.add(summary, BorderLayout.CENTER);

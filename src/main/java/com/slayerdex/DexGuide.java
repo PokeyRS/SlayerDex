@@ -1,13 +1,7 @@
 package com.slayerdex;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.FontMetrics;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
-import java.awt.geom.Area;
-import java.awt.geom.Ellipse2D;
 import java.awt.image.BufferedImage;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -19,6 +13,7 @@ import javax.swing.JTextArea;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.PluginPanel;
+import net.runelite.client.util.ImageUtil;
 
 class DexGuide extends JPanel
 {
@@ -109,26 +104,12 @@ class DexGuide extends JPanel
         return row;
     }
 
-    static ImageIcon questionIcon(Color color)
+    // Shipped white. Dimming by 90 lands on 165, which is LIGHT_GRAY_COLOR, so the idle
+    // state matches the rest of the header without a second file.
+    static ImageIcon questionIcon(boolean active)
     {
-        BufferedImage image = new BufferedImage(ICON_SIZE, ICON_SIZE, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = image.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        g.setColor(color);
-
-        // A filled ring rather than a stroked oval, which renders unevenly at this size.
-        Area ring = new Area(new Ellipse2D.Float(0, 0, ICON_SIZE, ICON_SIZE));
-        ring.subtract(new Area(new Ellipse2D.Float(1, 1, ICON_SIZE - 2, ICON_SIZE - 2)));
-        g.fill(ring);
-
-        g.setFont(FontManager.getRunescapeBoldFont());
-        FontMetrics metrics = g.getFontMetrics();
-        String mark = "?";
-        g.drawString(mark,
-                (ICON_SIZE - metrics.stringWidth(mark)) / 2f,
-                (ICON_SIZE - metrics.getHeight()) / 2f + metrics.getAscent());
-        g.dispose();
-        return new ImageIcon(image);
+        BufferedImage icon = ImageUtil.resizeImage(
+                ImageUtil.loadImageResource(DexGuide.class, "/help.png"), ICON_SIZE, ICON_SIZE);
+        return new ImageIcon(active ? icon : ImageUtil.luminanceOffset(icon, -90));
     }
 }
