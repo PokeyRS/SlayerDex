@@ -104,12 +104,22 @@ class DexGuide extends JPanel
         return row;
     }
 
-    // Shipped white. Dimming by 90 lands on 165, which is LIGHT_GRAY_COLOR, so the idle
-    // state matches the rest of the header without a second file.
     static ImageIcon questionIcon(boolean active)
     {
+        return headerIcon("/help.png", active);
+    }
+
+    static ImageIcon discordIcon(boolean active)
+    {
+        return headerIcon("/discord.png", active);
+    }
+
+    // Both ship white. Dimming by 90 lands on 165, which is LIGHT_GRAY_COLOR, so the idle
+    // state matches the rest of the header without a second file each.
+    private static ImageIcon headerIcon(String resource, boolean active)
+    {
         BufferedImage icon = ImageUtil.resizeImage(
-                ImageUtil.loadImageResource(DexGuide.class, "/help.png"), ICON_SIZE, ICON_SIZE);
+                ImageUtil.loadImageResource(DexGuide.class, resource), ICON_SIZE, ICON_SIZE);
         return new ImageIcon(active ? icon : ImageUtil.luminanceOffset(icon, -90));
     }
 }

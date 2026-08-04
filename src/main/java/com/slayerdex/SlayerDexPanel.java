@@ -5,6 +5,7 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.Collection;
@@ -20,11 +21,16 @@ import javax.swing.SwingUtilities;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.PluginPanel;
+import net.runelite.client.util.LinkBrowser;
 
 class SlayerDexPanel extends PluginPanel
 {
+    private static final String DISCORD_URL = "https://discord.gg/zre3CtrhaS";
+
     private static final ImageIcon ICON_IDLE = DexGuide.questionIcon(false);
     private static final ImageIcon ICON_ACTIVE = DexGuide.questionIcon(true);
+    private static final ImageIcon DISCORD_IDLE = DexGuide.discordIcon(false);
+    private static final ImageIcon DISCORD_ACTIVE = DexGuide.discordIcon(true);
 
     private final JPanel header = new JPanel(new BorderLayout());
     private final JPanel content = new JPanel(new BorderLayout());
@@ -169,9 +175,42 @@ class SlayerDexPanel extends PluginPanel
             }
         }
 
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        buttons.setBackground(getBackground());
+        buttons.add(discordLink());
+        buttons.add(guideToggle());
+
         header.add(summary, BorderLayout.CENTER);
-        header.add(guideToggle(), BorderLayout.EAST);
+        header.add(buttons, BorderLayout.EAST);
         content.add(list, BorderLayout.NORTH);
+    }
+
+    private JLabel discordLink()
+    {
+        JLabel discord = new JLabel(DISCORD_IDLE);
+        discord.setToolTipText("Join the SlayerDex Discord");
+        discord.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        discord.addMouseListener(new MouseAdapter()
+        {
+            @Override
+            public void mousePressed(MouseEvent e)
+            {
+                LinkBrowser.browse(DISCORD_URL);
+            }
+
+            @Override
+            public void mouseEntered(MouseEvent e)
+            {
+                discord.setIcon(DISCORD_ACTIVE);
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e)
+            {
+                discord.setIcon(DISCORD_IDLE);
+            }
+        });
+        return discord;
     }
 
     private JLabel guideToggle()

@@ -42,5 +42,5 @@ https://discord.gg/zre3CtrhaS
 
 Icon made by Lorc. Available on https://game-icons.net, licensed under CC BY 3.0.
 
-Help icon from Bootstrap Icons, https://icons.getbootstrap.com, MIT licensed.
+Help and Discord icons from Bootstrap Icons, https://icons.getbootstrap.com, MIT licensed.
 Copyright (c) 2019-2024 The Bootstrap Authors.
