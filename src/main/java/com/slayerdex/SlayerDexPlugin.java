@@ -98,7 +98,7 @@ public class SlayerDexPlugin extends Plugin
         // event will arrive to trigger the initial load.
         if (client.getGameState() == GameState.LOGGED_IN)
         {
-            clientThread.invokeLater(this::loadCollection);
+            clientThread.invokeLater(this::loadWhenProfileReady);
         }
     }
 
@@ -134,6 +134,29 @@ public class SlayerDexPlugin extends Plugin
         {
             reset();
         }
+        else if (state == GameState.LOGGED_IN)
+        {
+            // ConfigManager only announces a profile change when the key actually changes, so
+            // reconnecting to the same account is silent. Without this the collection stays
+            // empty from the login screen wipe and the next kill is taken for a first catch.
+            clientThread.invokeLater(this::loadWhenProfileReady);
+        }
+    }
+
+    private boolean loadWhenProfileReady()
+    {
+        if (client.getGameState() != GameState.LOGGED_IN)
+        {
+            return true;
+        }
+        if (!store.hasProfile())
+        {
+            // Asking too early gets an empty collection back, which is the bug this exists to
+            // avoid, so wait for the account to resolve.
+            return false;
+        }
+        loadCollection();
+        return true;
     }
 
     @Subscribe
@@ -238,6 +261,17 @@ public class SlayerDexPlugin extends Plugin
     {
         CatchResult result = engine.onKill(species, collection.get(species), System.currentTimeMillis());
         DexEntry entry = result.getEntry();
+
+        // A species we think is new but which is already on the profile means the collection
+        // in memory is stale, not that the player found something. Saving would put a fresh
+        // roll over a real record, so reload and let the next kill count instead.
+        if (result.isFirstCatch() && store.exists(species))
+        {
+            log.warn("SlayerDex: {} is stored but missing from memory, reloading rather than"
+                    + " overwriting it", species);
+            loadCollection();
+            return;
+        }
 
         if (result.isFirstCatch())
         {

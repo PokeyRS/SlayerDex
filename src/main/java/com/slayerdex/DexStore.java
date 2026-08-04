@@ -69,15 +69,67 @@ class DexStore
         return collection;
     }
 
+    boolean hasProfile()
+    {
+        return configManager.getRSProfileKey() != null;
+    }
+
+    boolean exists(String species)
+    {
+        String key = keyFor(species);
+        return key != null && configManager.getRSProfileConfiguration(CONFIG_GROUP, key) != null;
+    }
+
     void save(DexEntry entry)
     {
         String key = keyFor(entry.getSpecies());
         if (key == null)
         {
+            log.warn("SlayerDex: cannot store {}, the name is not usable as a config key",
+                    entry.getSpecies());
+            return;
+        }
+
+        DexEntry stored = read(key);
+        if (isRegression(stored, entry))
+        {
+            log.warn("SlayerDex: refusing to overwrite {} ({} kills, {} total) with a weaker record"
+                    + " ({} kills, {} total)", entry.getSpecies(), stored.getTotalKills(),
+                    stored.getIvTotal(), entry.getTotalKills(), entry.getIvTotal());
             return;
         }
 
         configManager.setRSProfileConfiguration(CONFIG_GROUP, key, gson.toJson(entry));
+    }
+
+    // Kills only ever increment and a stat is only ever raised, so a record that came back
+    // smaller than the stored one did not come from play. It means the in memory copy was
+    // stale and is about to write a fresh roll over a real grind.
+    static boolean isRegression(DexEntry stored, DexEntry incoming)
+    {
+        if (stored == null || !stored.isValid())
+        {
+            return false;
+        }
+        return incoming.getTotalKills() < stored.getTotalKills()
+                || incoming.getIvTotal() < stored.getIvTotal();
+    }
+
+    private DexEntry read(String key)
+    {
+        String json = configManager.getRSProfileConfiguration(CONFIG_GROUP, key);
+        if (json == null)
+        {
+            return null;
+        }
+        try
+        {
+            return gson.fromJson(json, DexEntry.class);
+        }
+        catch (JsonSyntaxException e)
+        {
+            return null;
+        }
     }
 
     // ConfigManager throws on a key containing a colon. No OSRS npc name has one, but the call
