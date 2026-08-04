@@ -79,4 +79,76 @@ public interface SlayerDexConfig extends Config
     {
         return new Color(115, 50, 0);
     }
+
+    @ConfigSection(
+            name = "Discord webhook",
+            description = "Post your milestones to a Discord channel",
+            position = 1,
+            closedByDefault = true
+    )
+    String webhook = "webhook";
+
+    @ConfigItem(
+            keyName = "webhookUrl",
+            name = "Webhook URL",
+            description = "Paste a Discord webhook URL to post milestones to that channel."
+                    + " Leave empty to send nothing.",
+            section = webhook,
+            position = 1,
+            warning = "This feature submits your IP address to a 3rd-party server not controlled"
+                    + " or verified by RuneLite developers"
+    )
+    default String webhookUrl()
+    {
+        return "";
+    }
+
+    @ConfigItem(
+            keyName = "webhookFirstCatch",
+            name = "First catches",
+            description = "Post the first time you catch a species. Off by default, early on"
+                    + " this is most of your kills.",
+            section = webhook,
+            position = 2
+    )
+    default boolean webhookFirstCatch()
+    {
+        return false;
+    }
+
+    @ConfigItem(
+            keyName = "webhookPerfect",
+            name = "Perfects",
+            description = "Post when a species reaches all 31s",
+            section = webhook,
+            position = 3
+    )
+    default boolean webhookPerfect()
+    {
+        return true;
+    }
+
+    @ConfigItem(
+            keyName = "webhookShiny",
+            name = "Shinies",
+            description = "Post when you catch a shiny",
+            section = webhook,
+            position = 4
+    )
+    default boolean webhookShiny()
+    {
+        return true;
+    }
+
+    @ConfigItem(
+            keyName = "webhookPerfectShiny",
+            name = "Perfect shinies",
+            description = "Post when a species is both perfect and shiny",
+            section = webhook,
+            position = 5
+    )
+    default boolean webhookPerfectShiny()
+    {
+        return true;
+    }
 }
