@@ -144,30 +144,35 @@ class DexWebhook
     static Embed embed(String player, Milestone milestone, DexEntry entry)
     {
         String species = entry.getSpecies();
-        String stats = entry.getIvString() + "  (" + entry.getIvTotal() + "/"
+        String stats = entry.getIvString() + " (" + entry.getIvTotal() + "/"
                 + DexEntry.PERFECT_TOTAL + ")";
+        String how = entry.isFirstAttemptPerfect()
+                ? " on the first catch."
+                : " after " + entry.getTotalKills() + " kills.";
 
         switch (milestone)
         {
             case PERFECT_SHINY:
+                // Not firstAttemptPerfect here. That says when the stats maxed, and the pair
+                // completes on whichever of perfect or shiny landed second.
                 return new Embed("Perfect shiny " + species + "!",
-                        player + " has all 31s on a shiny after " + entry.getTotalKills()
-                                + " kills.\n" + stats,
+                        player + " maxed a shiny " + species
+                                + (entry.getTotalKills() == 1
+                                        ? " on the first catch."
+                                        : " after " + entry.getTotalKills() + " kills.")
+                                + "\n" + stats,
                         rgb(DexPalette.PERFECT));
             case SHINY:
                 return new Embed("Shiny " + species + "!",
-                        player + " caught a shiny on kill " + entry.getTotalKills() + ".\n" + stats,
+                        player + " got a shiny on kill " + entry.getTotalKills() + ".\n" + stats,
                         rgb(DexPalette.SHINY));
             case PERFECT:
                 return new Embed("Perfect " + species + "!",
-                        player + (entry.isFirstAttemptPerfect()
-                                ? " rolled all 31s on the first catch."
-                                : " reached all 31s after " + entry.getTotalKills() + " kills.")
-                                + "\n" + stats,
+                        player + " maxed a " + species + how + "\n" + stats,
                         rgb(DexPalette.PERFECT));
             default:
                 return new Embed("Caught " + species,
-                        player + " added " + species + " to their dex.\n" + stats,
+                        player + " caught a " + species + ".\n" + stats,
                         rgb(ColorScheme.BRAND_ORANGE));
         }
     }
