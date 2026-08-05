@@ -49,6 +49,11 @@ class DexWebhook
 
     void send(String player, CatchResult result)
     {
+        if (!config.webhookEnabled())
+        {
+            return;
+        }
+
         Milestone milestone = highest(result, this::enabled);
         if (milestone == null)
         {

@@ -88,15 +88,29 @@ public interface SlayerDexConfig extends Config
     )
     String webhook = "webhook";
 
+    // The warning sits on the checkbox rather than the url field. ConfigPanel fires a text
+    // field's change on focusLost without checking whether it changed, so on the url it
+    // popped every time you clicked in and back out.
     @ConfigItem(
-            keyName = "webhookUrl",
-            name = "Webhook URL",
-            description = "Paste a Discord webhook URL to post milestones to that channel."
-                    + " Leave empty to send nothing.",
+            keyName = "webhookEnabled",
+            name = "Enable webhook",
+            description = "Post your milestones to a Discord channel",
             section = webhook,
             position = 1,
             warning = "This feature submits your IP address to a 3rd-party server not controlled"
                     + " or verified by RuneLite developers"
+    )
+    default boolean webhookEnabled()
+    {
+        return false;
+    }
+
+    @ConfigItem(
+            keyName = "webhookUrl",
+            name = "Webhook URL",
+            description = "Paste a Discord webhook URL to post milestones to that channel",
+            section = webhook,
+            position = 2
     )
     default String webhookUrl()
     {
@@ -109,7 +123,7 @@ public interface SlayerDexConfig extends Config
             description = "Post the first time you catch a species. Off by default, early on"
                     + " this is most of your kills.",
             section = webhook,
-            position = 2
+            position = 3
     )
     default boolean webhookFirstCatch()
     {
@@ -121,7 +135,7 @@ public interface SlayerDexConfig extends Config
             name = "Perfects",
             description = "Post when a species reaches all 31s",
             section = webhook,
-            position = 3
+            position = 4
     )
     default boolean webhookPerfect()
     {
@@ -133,7 +147,7 @@ public interface SlayerDexConfig extends Config
             name = "Shinies",
             description = "Post when you catch a shiny",
             section = webhook,
-            position = 4
+            position = 5
     )
     default boolean webhookShiny()
     {
@@ -145,7 +159,7 @@ public interface SlayerDexConfig extends Config
             name = "Perfect shinies",
             description = "Post when a species is both perfect and shiny",
             section = webhook,
-            position = 5
+            position = 6
     )
     default boolean webhookPerfectShiny()
     {
