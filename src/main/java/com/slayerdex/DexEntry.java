@@ -133,7 +133,14 @@ class DexEntry
 
     boolean isValid()
     {
-        return species != null && ivs != null && ivs.length == STAT_COUNT;
+        return isUsableSpecies(species) && ivs != null && ivs.length == STAT_COUNT;
+    }
+
+    // An entity with no name in the cache comes back as the string "null" rather than as a
+    // java null, so a Tempoross kill put an entry called null in the dex.
+    static boolean isUsableSpecies(String species)
+    {
+        return species != null && !species.isEmpty() && !"null".equalsIgnoreCase(species);
     }
 
     private void updateMilestones()

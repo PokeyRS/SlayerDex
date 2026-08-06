@@ -44,6 +44,28 @@ public class DexEntryTest
     }
 
     @Test
+    public void anUnnamedEntityIsNotASpecies()
+    {
+        // The cache returns the string "null" for anything without a name, which is how a
+        // Tempoross kill produced an entry called null.
+        assertFalse(DexEntry.isUsableSpecies("null"));
+        assertFalse(DexEntry.isUsableSpecies("NULL"));
+        assertFalse(DexEntry.isUsableSpecies(null));
+        assertFalse(DexEntry.isUsableSpecies(""));
+        assertTrue(DexEntry.isUsableSpecies("Tempoross"));
+        assertTrue(DexEntry.isUsableSpecies("Goblin"));
+    }
+
+    @Test
+    public void aRecordNamedNullIsDiscardedOnLoad()
+    {
+        DexEntry unnamed = GSON.fromJson(
+                "{\"species\":\"null\",\"ivs\":[7,9,24,9,28,20],\"totalKills\":1}", DexEntry.class);
+
+        assertFalse(unnamed.isValid());
+    }
+
+    @Test
     public void malformedRecordIsRejected()
     {
         assertFalse(GSON.fromJson("{\"species\":\"Goblin\"}", DexEntry.class).isValid());

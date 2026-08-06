@@ -56,6 +56,7 @@ class DexStore
                 if (entry == null || !entry.isValid())
                 {
                     log.warn("SlayerDex: discarding malformed record for {}", key);
+                    configManager.unsetRSProfileConfiguration(CONFIG_GROUP, key);
                     continue;
                 }
                 collection.put(entry.getSpecies(), entry);

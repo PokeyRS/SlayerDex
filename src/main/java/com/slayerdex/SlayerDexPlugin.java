@@ -252,7 +252,7 @@ public class SlayerDexPlugin extends Plugin
         }
 
         String name = npc.getName();
-        if (name == null)
+        if (!DexEntry.isUsableSpecies(name))
         {
             return;
         }
