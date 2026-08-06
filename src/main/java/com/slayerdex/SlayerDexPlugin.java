@@ -76,6 +76,10 @@ public class SlayerDexPlugin extends Plugin
     private NavigationButton navButton;
     private boolean saving;
 
+    // LOGGED_IN also fires on every region change and world hop, so without this the whole
+    // collection is read back from config each time the player crosses a boundary.
+    private boolean loaded;
+
     @Provides
     SlayerDexConfig provideConfig(ConfigManager configManager)
     {
@@ -113,6 +117,7 @@ public class SlayerDexPlugin extends Plugin
         navButton = null;
         panel = null;
         collection = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        loaded = false;
         engine.reset();
         reset();
     }
@@ -130,6 +135,7 @@ public class SlayerDexPlugin extends Plugin
         if (state == GameState.LOGIN_SCREEN)
         {
             collection = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+            loaded = false;
             updatePanel();
             engine.reset();
             reset();
@@ -149,7 +155,7 @@ public class SlayerDexPlugin extends Plugin
 
     private boolean loadWhenProfileReady()
     {
-        if (client.getGameState() != GameState.LOGGED_IN)
+        if (client.getGameState() != GameState.LOGGED_IN || loaded)
         {
             return true;
         }
@@ -225,12 +231,21 @@ public class SlayerDexPlugin extends Plugin
         }
 
         collection = store.load();
+        loaded = true;
         updatePanel();
         log.debug("SlayerDex: loaded {} species", collection.size());
     }
 
     private void tryCredit(NPC npc)
     {
+        // Before the damage rule, or an unnamed npc that beats the rule still gets this far,
+        // and one that loses it is never identified in the log.
+        if (!DexEntry.isUsableSpecies(npc.getName()))
+        {
+            log.debug("SlayerDex: ignoring unnamed npc id {}", npc.getId());
+            return;
+        }
+
         int index = npc.getIndex();
         if (credited.contains(index))
         {
@@ -247,18 +262,12 @@ public class SlayerDexPlugin extends Plugin
         int total = totalDamage.getOrDefault(index, 0);
         if (mine * 2 < total)
         {
-            log.debug("SlayerDex: skipped {} ({} of {} damage)", npc.getName(), mine, total);
-            return;
-        }
-
-        String name = npc.getName();
-        if (!DexEntry.isUsableSpecies(name))
-        {
+            log.debug("SlayerDex: skipped {} id {} ({} of {} damage)", npc.getName(), npc.getId(), mine, total);
             return;
         }
 
         credited.add(index);
-        registerKill(name);
+        registerKill(npc.getName());
     }
 
     private void registerKill(String species)
