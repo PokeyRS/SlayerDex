@@ -18,6 +18,7 @@ import net.runelite.api.Hitsplat;
 import net.runelite.api.NPC;
 import net.runelite.api.Player;
 import net.runelite.api.events.ActorDeath;
+import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.HitsplatApplied;
 import net.runelite.api.events.NpcDespawned;
@@ -167,6 +168,21 @@ public class SlayerDexPlugin extends Plugin
         }
         loadCollection();
         return true;
+    }
+
+    @Subscribe
+    public void onChatMessage(ChatMessage event)
+    {
+        if (event.getType() != ChatMessageType.GAMEMESSAGE)
+        {
+            return;
+        }
+
+        String boss = SubdueMessage.bossFrom(event.getMessage());
+        if (boss != null)
+        {
+            registerKill(boss);
+        }
     }
 
     @Subscribe
