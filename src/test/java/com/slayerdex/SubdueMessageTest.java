@@ -7,11 +7,14 @@ import org.junit.Test;
 public class SubdueMessageTest
 {
     @Test
-    public void readsTheRealMessageTheGameSends()
+    public void readsTheRealMessagesTheGameSends()
     {
-        // Copied verbatim from a client log after an actual Wintertodt, trailing stop included.
+        // Both copied verbatim from a client log. They do not share a format: Wintertodt is
+        // subdued, Tempoross reports an ordinary kill count.
         assertEquals("Wintertodt", SubdueMessage.bossFrom(
-                "Your subdued Wintertodt count is: <col=ff0000>82</col>."));
+                "Your subdued Wintertodt count is: <col=ff0000>83</col>."));
+        assertEquals("Tempoross", SubdueMessage.bossFrom(
+                "Your Tempoross kill count is: <col=ff0000>2</col>."));
     }
 
     @Test
@@ -31,11 +34,14 @@ public class SubdueMessageTest
     }
 
     @Test
-    public void ignoresOrdinaryKillCounts()
+    public void ignoresEveryOtherKillCount()
     {
-        // These are fought, so the damage rule already credits them and this must not double up.
+        // These are fought, so the damage rule already credits them. Matching the kill count
+        // wording generally would credit them a second time.
         assertNull(SubdueMessage.bossFrom("Your Zalcano kill count is: <col=ff0000>41</col>"));
         assertNull(SubdueMessage.bossFrom("Your Zulrah kill count is: <col=ff0000>500</col>"));
+        assertNull(SubdueMessage.bossFrom("Your Vorkath kill count is: <col=ff0000>73</col>"));
+        assertNull(SubdueMessage.bossFrom("Your General Graardor kill count is: <col=ff0000>9</col>"));
         assertNull(SubdueMessage.bossFrom(
                 "Your completion count for Chambers of Xeric is: <col=ff0000>12</col>"));
     }
