@@ -42,7 +42,8 @@ class DexEntryRow extends JPanel
         name.setFont(FontManager.getRunescapeBoldFont());
         name.setForeground(DexPalette.nameColor(entry));
 
-        JLabel kills = new JLabel(entry.getTotalKills() + " kills");
+        JLabel kills = new JLabel(entry.getTotalKills()
+                + (entry.getTotalKills() == 1 ? " kill" : " kills"));
         kills.setFont(FontManager.getRunescapeSmallFont());
         kills.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
         kills.setHorizontalAlignment(SwingConstants.RIGHT);

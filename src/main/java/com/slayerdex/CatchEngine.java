@@ -37,7 +37,7 @@ class CatchEngine
             return new CatchResult(caught, true, null, 0, shiny, caught.isPerfect());
         }
 
-        existing.recordKill();
+        existing.recordKillAt(now);
         boolean wasPerfect = existing.isPerfect();
 
         Stat improved = null;

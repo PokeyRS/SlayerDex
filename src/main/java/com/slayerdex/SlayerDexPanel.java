@@ -14,13 +14,17 @@ import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.ImageIcon;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.PluginPanel;
+import net.runelite.client.ui.components.IconTextField;
 import net.runelite.client.util.LinkBrowser;
 
 class SlayerDexPanel extends PluginPanel
@@ -36,6 +40,14 @@ class SlayerDexPanel extends PluginPanel
     private final JPanel content = new JPanel(new BorderLayout());
     private final JLabel summary = new JLabel();
     private final JPanel list = new JPanel();
+
+    // Built once and never rebuilt. The list is torn down on every credited kill, and a
+    // search box recreated mid word would drop what the player was typing.
+    private final JPanel controls = new JPanel(new BorderLayout(0, 4));
+    private final IconTextField search = new IconTextField();
+    private final JComboBox<DexView.Sort> sort = new JComboBox<>(DexView.Sort.values());
+    private final JPanel chips = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+    private DexView.Filter filter = DexView.Filter.ALL;
 
     // By name, not by entry: the collection is replaced wholesale on a reload.
     private String selected;
@@ -61,8 +73,106 @@ class SlayerDexPanel extends PluginPanel
         list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
         list.setBackground(getBackground());
 
-        add(header, BorderLayout.NORTH);
+        buildControls();
+
+        JPanel top = new JPanel(new BorderLayout());
+        top.setBackground(getBackground());
+        top.add(header, BorderLayout.NORTH);
+        top.add(controls, BorderLayout.CENTER);
+
+        add(top, BorderLayout.NORTH);
         add(content, BorderLayout.CENTER);
+    }
+
+    private void buildControls()
+    {
+        controls.setBackground(getBackground());
+        controls.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
+
+        search.setIcon(IconTextField.Icon.SEARCH);
+        search.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 20, 28));
+        search.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+        search.setHoverBackgroundColor(ColorScheme.DARK_GRAY_HOVER_COLOR);
+        search.getDocument().addDocumentListener(new DocumentListener()
+        {
+            @Override
+            public void insertUpdate(DocumentEvent e)
+            {
+                refresh();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e)
+            {
+                refresh();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e)
+            {
+                refresh();
+            }
+        });
+
+        sort.setFont(FontManager.getRunescapeSmallFont());
+        sort.setForeground(ColorScheme.TEXT_COLOR);
+        sort.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+        sort.setFocusable(false);
+        sort.addItemListener(e -> refresh());
+
+        chips.setBackground(getBackground());
+        for (DexView.Filter option : DexView.Filter.values())
+        {
+            chips.add(chip(option));
+        }
+
+        controls.add(search, BorderLayout.NORTH);
+
+        JPanel row = new JPanel(new BorderLayout(0, 4));
+        row.setBackground(getBackground());
+        row.add(sort, BorderLayout.NORTH);
+        row.add(chips, BorderLayout.CENTER);
+        controls.add(row, BorderLayout.CENTER);
+    }
+
+    private JLabel chip(DexView.Filter option)
+    {
+        JLabel label = new JLabel(option.getLabel());
+        label.setFont(FontManager.getRunescapeSmallFont());
+        label.setBorder(BorderFactory.createEmptyBorder(2, 6, 2, 6));
+        label.setOpaque(true);
+        label.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        paintChip(label, option);
+        label.addMouseListener(new MouseAdapter()
+        {
+            @Override
+            public void mousePressed(MouseEvent e)
+            {
+                filter = option;
+                for (Component c : chips.getComponents())
+                {
+                    if (c instanceof JLabel)
+                    {
+                        paintChip((JLabel) c, DexView.Filter.valueOf(
+                                ((JLabel) c).getText().toUpperCase(java.util.Locale.ENGLISH)));
+                    }
+                }
+                refresh();
+            }
+        });
+        return label;
+    }
+
+    private void paintChip(JLabel label, DexView.Filter option)
+    {
+        boolean active = option == filter;
+        label.setBackground(active ? ColorScheme.DARKER_GRAY_HOVER_COLOR : ColorScheme.DARKER_GRAY_COLOR);
+        label.setForeground(active ? Color.WHITE : ColorScheme.LIGHT_GRAY_COLOR);
+    }
+
+    private void refresh()
+    {
+        rebuild(entries);
     }
 
     void update(Collection<DexEntry> entries)
@@ -78,6 +188,7 @@ class SlayerDexPanel extends PluginPanel
         content.removeAll();
 
         DexEntry open = findSelected();
+        controls.setVisible(open == null && !entries.isEmpty());
         if (open == null)
         {
             selected = null;
@@ -146,8 +257,19 @@ class SlayerDexPanel extends PluginPanel
             }
             summary.setText(entries.size() + " caught, " + perfect + " perfect, " + shiny + " shiny");
 
+            java.util.List<DexEntry> shown = DexView.apply(
+                    entries, search.getText(), filter, (DexView.Sort) sort.getSelectedItem());
+
+            if (shown.isEmpty())
+            {
+                JLabel none = new JLabel("Nothing matches that.");
+                none.setFont(FontManager.getRunescapeSmallFont());
+                none.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+                list.add(none);
+            }
+
             boolean first = true;
-            for (DexEntry entry : entries)
+            for (DexEntry entry : shown)
             {
                 if (!first)
                 {

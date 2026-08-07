@@ -16,6 +16,7 @@ class DexEntry
     private boolean firstAttemptPerfect;
     private int totalKills;
     private long firstCaught;
+    private long lastKill;
     private Integer killsToPerfect;
     private Integer killsToShiny;
     private Integer killsToPerfectShiny;
@@ -30,6 +31,7 @@ class DexEntry
         this.ivs = ivs;
         this.totalKills = 1;
         this.firstCaught = caughtAt;
+        this.lastKill = caughtAt;
         this.firstAttemptPerfect = isPerfect();
         updateMilestones();
     }
@@ -109,9 +111,22 @@ class DexEntry
         return sb.toString();
     }
 
+    // Zero on anything saved before this field existed, which is why every read goes
+    // through getLastActive rather than touching it directly.
+    long getLastActive()
+    {
+        return lastKill > 0 ? lastKill : firstCaught;
+    }
+
     void recordKill()
     {
         totalKills++;
+    }
+
+    void recordKillAt(long now)
+    {
+        totalKills++;
+        lastKill = now;
     }
 
     void applyUpgrade(Stat stat, int value)
