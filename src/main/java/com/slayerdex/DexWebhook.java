@@ -3,6 +3,7 @@ package com.slayerdex;
 import com.google.gson.Gson;
 import java.awt.Color;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import javax.inject.Inject;
@@ -68,8 +69,8 @@ class DexWebhook
 
         Request request = new Request.Builder()
                 .url(url)
-                .post(RequestBody.create(JSON, gson.toJson(new Payload(
-                        Collections.singletonList(embed(player, milestone, result.getEntry()))))))
+                .post(RequestBody.create(JSON, gson.toJson(
+                        new Payload(message(player, milestone, result.getEntry())))))
                 .build();
 
         okHttpClient.newCall(request).enqueue(new Callback()
@@ -141,58 +142,65 @@ class DexWebhook
         }
     }
 
-    static Embed embed(String player, Milestone milestone, DexEntry entry)
+    // Plain unicode, so they render for anyone. Custom emoji would tie the webhook to
+    // whichever server hosted them.
+    private static final String NEW_CATCH = "🔍";
+    private static final String SHINY_MARK = "🌟";
+    private static final String PERFECT_MARK = "🥇";
+    private static final String PERFECT_SHINY_MARK = SHINY_MARK + PERFECT_MARK;
+
+    static String message(String player, Milestone milestone, DexEntry entry)
     {
         String species = entry.getSpecies();
-        String stats = entry.getIvString() + " (" + entry.getIvTotal() + "/"
-                + DexEntry.PERFECT_TOTAL + ")";
-        String how = entry.isFirstAttemptPerfect()
-                ? " on the first catch."
-                : " after " + entry.getTotalKills() + " kills.";
+        String headline;
 
         switch (milestone)
         {
             case PERFECT_SHINY:
                 // Not firstAttemptPerfect here. That says when the stats maxed, and the pair
                 // completes on whichever of perfect or shiny landed second.
-                return new Embed("Perfect shiny " + species + "!",
-                        player + " maxed a shiny " + species
-                                + (entry.getTotalKills() == 1
-                                        ? " on the first catch."
-                                        : " after " + entry.getTotalKills() + " kills.")
-                                + "\n" + stats,
-                        rgb(DexPalette.PERFECT));
+                headline = PERFECT_SHINY_MARK + " **" + player + "** maxed a shiny **" + species
+                        + "**" + (entry.getTotalKills() == 1
+                                ? " on the first catch!"
+                                : " after " + entry.getTotalKills() + " kills!");
+                break;
             case SHINY:
-                return new Embed("Shiny " + species + "!",
-                        player + " got a shiny on kill " + entry.getTotalKills() + ".\n" + stats,
-                        rgb(DexPalette.SHINY));
+                headline = SHINY_MARK + " **" + player + "** caught a shiny **" + species
+                        + "** on kill " + entry.getTotalKills() + "!";
+                break;
             case PERFECT:
-                return new Embed("Perfect " + species + "!",
-                        player + " maxed a " + species + how + "\n" + stats,
-                        rgb(DexPalette.PERFECT));
+                headline = PERFECT_MARK + " **" + player + "** maxed **" + species + "**"
+                        + (entry.isFirstAttemptPerfect()
+                                ? " on the first catch!"
+                                : " after " + entry.getTotalKills() + " kills!");
+                break;
             default:
-                return new Embed("Caught " + species,
-                        player + " caught a " + species + ".\n" + stats,
-                        rgb(ColorScheme.BRAND_ORANGE));
+                headline = NEW_CATCH + " **" + player + "** caught a new **" + species
+                        + "** for the first time!";
+                break;
         }
-    }
 
-    private static int rgb(Color color)
-    {
-        return color.getRGB() & 0xFFFFFF;
-    }
+        StringBuilder stats = new StringBuilder();
+        for (Stat stat : Stat.values())
+        {
+            if (stat.ordinal() == 3)
+            {
+                stats.append('\n');
+            }
+            else if (stat.ordinal() > 0)
+            {
+                stats.append(" · ");
+            }
+            stats.append(stat.getDisplayName()).append(" **").append(entry.getIv(stat)).append("**");
+        }
 
-    @Value
-    static class Embed
-    {
-        String title;
-        String description;
-        int color;
+        return headline + "\n" + stats + "\n### Total IVs " + entry.getIvTotal() + "/"
+                + DexEntry.PERFECT_TOTAL;
     }
 
     @Value
     private static class Payload
     {
-        List<Embed> embeds;
+        String content;
     }
 }

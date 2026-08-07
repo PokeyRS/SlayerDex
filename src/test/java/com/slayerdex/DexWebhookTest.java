@@ -81,26 +81,61 @@ public class DexWebhookTest
     }
 
     @Test
-    public void theEmbedNamesThePlayerAndTheSpecies()
+    public void theStatsSitOnTwoLinesOfThree()
     {
-        DexWebhook.Embed embed =
-                DexWebhook.embed("PokeyRS", Milestone.PERFECT_SHINY, perfectShinyNow());
+        String[] lines = DexWebhook.message("PokeyRS", Milestone.FIRST_CATCH, plain()).split("\n");
 
-        assertTrue(embed.getTitle().contains("Venator"));
-        assertTrue(embed.getDescription().contains("PokeyRS"));
-        assertTrue(embed.getDescription().contains("31/31/31/31/31/31"));
-        assertEquals(DexPalette.PERFECT.getRGB() & 0xFFFFFF, embed.getColor());
+        assertEquals(4, lines.length);
+        assertTrue(lines[1].contains("Attack") && lines[1].contains("Strength")
+                && lines[1].contains("Defence"));
+        assertTrue(lines[2].contains("Ranged") && lines[2].contains("Magic")
+                && lines[2].contains("Hitpoints"));
     }
 
     @Test
-    public void aShinyEmbedUsesTheShinyColour()
+    public void theTotalIsAHeaderOnItsOwnLine()
     {
-        DexEntry entry = plain();
-        entry.markShiny();
+        assertTrue(DexWebhook.message("PokeyRS", Milestone.FIRST_CATCH, plain())
+                .endsWith("\n### Total IVs 65/186"));
+    }
 
-        DexWebhook.Embed embed = DexWebhook.embed("PokeyRS", Milestone.SHINY, entry);
+    @Test
+    public void everyStatIsNamedInFull()
+    {
+        String message = DexWebhook.message("PokeyRS", Milestone.FIRST_CATCH, plain());
 
-        assertEquals(DexPalette.SHINY.getRGB() & 0xFFFFFF, embed.getColor());
-        assertTrue(embed.getTitle().startsWith("Shiny Rat"));
+        for (Stat stat : Stat.values())
+        {
+            assertTrue(stat.getDisplayName(), message.contains(stat.getDisplayName()));
+        }
+    }
+
+    @Test
+    public void eachMilestoneCarriesItsOwnMarker()
+    {
+        DexEntry shiny = plain();
+        shiny.markShiny();
+
+        String first = DexWebhook.message("PokeyRS", Milestone.FIRST_CATCH, plain());
+        String shinyLine = DexWebhook.message("PokeyRS", Milestone.SHINY, shiny);
+        String perfect = DexWebhook.message("PokeyRS", Milestone.PERFECT, perfectShinyNow());
+        String both = DexWebhook.message("PokeyRS", Milestone.PERFECT_SHINY, perfectShinyNow());
+
+        assertTrue(first.contains("caught a new **Rat** for the first time!"));
+        assertTrue(shinyLine.contains("caught a shiny **Rat**"));
+        assertTrue(perfect.contains("maxed **Venator**"));
+        assertTrue(both.contains("maxed a shiny **Venator**"));
+
+        // The rarest carries both marks rather than a third symbol nobody has to learn.
+        assertTrue(both.startsWith(shinyLine.substring(0, 2) + perfect.substring(0, 2)));
+    }
+
+    @Test
+    public void thePlayerAndSpeciesAreBold()
+    {
+        String message = DexWebhook.message("PokeyRS", Milestone.FIRST_CATCH, plain());
+
+        assertTrue(message.contains("**PokeyRS**"));
+        assertTrue(message.contains("**Rat**"));
     }
 }
