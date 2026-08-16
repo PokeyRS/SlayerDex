@@ -16,7 +16,6 @@ import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.Hitsplat;
 import net.runelite.api.NPC;
-import net.runelite.api.Player;
 import net.runelite.api.events.ActorDeath;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameStateChanged;
@@ -61,9 +60,6 @@ public class SlayerDexPlugin extends Plugin
 
     @Inject
     private DexStore store;
-
-    @Inject
-    private DexWebhook webhook;
 
     private final CatchEngine engine = new CatchEngine();
 
@@ -324,14 +320,6 @@ public class SlayerDexPlugin extends Plugin
         if (result.isNotable())
         {
             announce(result);
-        }
-
-        // Read here rather than inside the webhook, the local player is only safe to touch
-        // on the client thread and the request itself goes out on okhttp's pool.
-        Player local = client.getLocalPlayer();
-        if (local != null && local.getName() != null)
-        {
-            webhook.send(local.getName(), result);
         }
     }
 
